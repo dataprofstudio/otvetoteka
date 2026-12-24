@@ -33,6 +33,7 @@ main section{padding-block:clamp(32px,5vw,60px)}section>.w>h2,.more h2,section>.
 .top .pic{min-height:320px}
 .body{display:grid;grid-template-columns:minmax(0,680px) minmax(0,300px);justify-content:space-between;gap:40px;padding-block:clamp(28px,4vw,52px)}
 article h2{font-size:clamp(24px,2.4vw,30px);font-weight:700;margin:38px 0 10px}article h2:first-child{margin-top:0}article p{margin:0 0 16px}article ul{padding-left:22px}article li{margin-bottom:10px}
+article h3{font-size:21px;margin:26px 0 8px}
 aside{background:var(--sun);border-radius:10px;padding:22px 24px;margin-top:32px}aside h3{font-size:21px;margin-bottom:8px}aside p{margin:0}
 .fact{margin:28px 0;padding-block:20px;border-block:2px solid var(--ink);display:grid;gap:6px}.fact b{font:800 clamp(40px,7vw,60px)/1 Golos,Arial,sans-serif}
 .src{font-size:15px;line-height:1.5}.src h2{font-size:22px;margin-bottom:12px}.src ul{list-style:none;padding:0;margin:0}.src li{padding-block:10px;border-top:1px solid var(--line)}.src p{color:var(--soft);margin:12px 0 0}
@@ -56,3 +57,10 @@ footer{background:var(--lampa);color:#fff}footer .w{padding-block:36px;display:f
 #cookie-yes{background:var(--kartochka);border-color:var(--kartochka);color:var(--chernila)}
 .pick{position:relative;display:block;margin:46px 0 32px;padding:18px 24px 22px;background:var(--c);color:var(--chernila);border-radius:0 12px 12px 12px;--focus:#10231d}.pick::before{content:"";position:absolute;left:0;top:-13px;width:min(46%,190px);height:26px;background:inherit;border-radius:9px 12px 0 0}
 .pick small{position:relative;display:block;font-size:15px}.pick a{display:block;color:inherit;font-size:21px;font-weight:700;line-height:1.3;margin-top:8px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}.pick p{margin:6px 0 0;font-size:16px;line-height:1.5}
+
+/* калькуляторы в статьях */
+.calc{background:var(--sun);border-radius:10px;padding:20px;margin:24px 0}.calc h3{margin:0 0 14px;font-size:21px}
+.calc .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.calc label{display:block;font-size:15px;font-weight:600}.calc input,.calc select{display:block;width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--soft);border-radius:8px;background:var(--bg);color:var(--ink);font:17px Golos,Arial,sans-serif}
+.calc select:focus-visible{outline:3px solid var(--focus,var(--sky));outline-offset:3px}
+.calc output{display:block;margin-top:18px;padding-top:16px;border-top:1px solid var(--soft)}.calc output b.big{display:block;font-size:24px;line-height:1.25;margin-bottom:6px}.calc output p{margin:4px 0}
