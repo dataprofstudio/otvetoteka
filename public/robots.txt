@@ -1,3 +1,4 @@
 # Поиск и ответы нейросетей разрешены всем, включая OAI-SearchBot
 User-agent: *
 Allow: /
+Sitemap: https://otvetoteka.com/sitemap.xml
