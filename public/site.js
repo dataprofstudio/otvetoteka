@@ -13,6 +13,10 @@
       for (const s of document.querySelectorAll('.sec')) s.hidden = !s.querySelector('.card:not([hidden])');
       none.hidden = shown > 0;
     });
+    document.getElementById('find').addEventListener('submit', e => {
+      e.preventDefault(); q.blur();
+      (none.hidden ? document.getElementById('otvety') : none).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+    });
   }
   for (const v of document.querySelectorAll('.video')) v.querySelector('button').addEventListener('click', () => {
     const f = document.createElement('iframe');
