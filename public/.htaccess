@@ -2,16 +2,11 @@ ErrorDocument 404 /404.html
 RewriteEngine On
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://otvetoteka.com%{REQUEST_URI} [R=301,L]
-# PROVERKA
-RewriteCond %{HTTPS} on
-RewriteRule ^proverka-a$ /?a [R=302,L]
-RewriteCond %{HTTP:X-Forwarded-Proto} =https
-RewriteRule ^proverka-b$ /?b [R=302,L]
-RewriteCond %{SERVER_PORT} =443
-RewriteRule ^proverka-c$ /?c [R=302,L]
-RewriteCond %{REQUEST_SCHEME} =https
-RewriteRule ^proverka-d$ /?d [R=302,L]
-# KONEC
+RewriteCond %{HTTP_HOST} ^otvetoteka\.com$ [NC]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://otvetoteka.com%{REQUEST_URI} [R=301,L]
 Options -Indexes
 AddDefaultCharset UTF-8
 <IfModule mod_headers.c>
