@@ -1,4 +1,7 @@
 {
+  // на телефоне меню прокручивается вбок: открытый раздел должен быть виден
+  const cur = document.querySelector('header nav [aria-current]');
+  if (cur) cur.parentElement.scrollLeft = cur.offsetLeft - 60;
   const q = document.getElementById('q');
   if (q) {
     const none = document.getElementById('none');
