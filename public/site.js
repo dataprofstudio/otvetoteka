@@ -7,22 +7,71 @@
     const on = menu.closest('header').classList.toggle('open');
     menu.setAttribute('aria-expanded', on); menu.setAttribute('aria-label', on ? 'Закрыть меню' : 'Меню');
   });
-  if (q) {
-    // подсказки сразу под строкой поиска: на телефоне не нужно листать к ответам
-    const res = document.getElementById('res'), all = JSON.parse(document.getElementById('idx').textContent);
-    const norm = s => s.toLowerCase().replace(/ё/g, 'е');
+  // Поиск: сравниваем основы слов, прощаем одну ошибку, статьи с совпадением в заголовке ставим выше
+  const norm = s => s.toLowerCase().replace(/ё/g, 'е'), slova = s => norm(s).split(/[^a-zа-я0-9]+/).filter(Boolean);
+  const osnova = w => w.length < 4 || /\d/.test(w) ? w : w.replace(/(иями|ями|ами|ого|его|ому|ему|ыми|ими|ая|яя|ой|ей|ую|юю|ые|ие|ый|ий|ых|их|ым|им|ом|ем|ам|ям|ах|ях|ов|ев|ия|ии|ью|ать|ять|ить|еть|а|я|о|е|у|ю|ы|и|ь)$/, '');
+  // как говорят и как написано в статьях; ключ пишем целым словом
+  const inache = { стиралка: 'стиральная', стералка: 'стиральная', бош: 'bosch', индезит: 'indesit', эксель: 'excel', ексель: 'excel', samsung: 'самсунг', telegram: 'телеграм', телега: 'телеграм', iphone: 'айфон' };
+  const pustye = new Set(['как', 'что', 'чем', 'и', 'в', 'на', 'от', 'для', 'с', 'по', 'ли', 'из', 'за', 'к', 'у', 'до', 'о']);
+  const pohozhi = (a, b) => {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, n = 0;
+    while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; } else { if (++n > 1) return false; if (a.length >= b.length) i++; if (b.length >= a.length) j++; } }
+    return n + a.length - i + b.length - j < 2;
+  };
+  const poisk = q => {
+    const res = document.getElementById('res'), znak = '<svg class="zn" viewBox="3 0 18 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6 .5h12a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-17a3 3 0 0 1 3-3ZM6.200 3.800h11.600v5.200H6.200ZM6.200 11.800h4.600v3.600H6.200ZM6.200 17.200h4.600v3.600H6.200ZM13.200 11.800h4.600v3.600h-4.600ZM13.200 17.200h4.600v3.600h-4.600Z"/></svg>';
+    let spisok, sboy = false;
+    const gotov = d => { spisok = d.map(a => ({ a, t: slova(a[0]).map(osnova), x: slova(a[2]).map(osnova) })); };
+    const idx = document.getElementById('idx');
+    if (idx) gotov(JSON.parse(idx.textContent)); else fetch('/poisk.json').then(r => r.ok ? r.json() : Promise.reject()).then(gotov).catch(() => { sboy = true; }).then(() => show());
+    const est = (l, w, oshibka) => l.some(y => y === w || (w.length > 2 && y.startsWith(w)) || (oshibka && w.length > 4 && pohozhi(y, w)));
+    const nayti = () => {
+      const w = slova(q.value), ws = (w.some(x => !pustye.has(x)) ? w.filter(x => !pustye.has(x)) : w).map(x => osnova(inache[x] || x));
+      return { ws, hits: ws.length ? spisok.map(o => {
+        let s = 0;
+        for (const x of ws) { const b = est(o.t, x) ? 10 : est(o.x, x) ? 2 : est(o.t, x, true) ? 1 : 0; if (!b) return null; s += b; }
+        return { a: o.a, s };
+      }).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 5) : [] };
+    };
+    const soobshit = t => { const p = document.createElement('p'); p.textContent = t; return p; };
     const show = () => {
-      const words = norm(q.value).split(/\s+/).filter(Boolean);
-      const hits = words.length ? all.filter(a => words.every(w => norm(a[2]).includes(w))).slice(0, 5) : [];
-      const none = document.createElement('p'); none.textContent = 'Такого ответа пока нет. Попробуйте другое слово.';
-      res.replaceChildren(...hits.map(a => { const l = document.createElement('a'); l.href = a[1]; l.textContent = a[0]; if (a[3]) l.prepend(document.querySelector('.zn')?.cloneNode(true) || ''); return l; }), ...(words.length && !hits.length ? [none] : []));
+      if (!q.value.trim()) { res.replaceChildren(); return; }
+      if (!spisok) { res.replaceChildren(soobshit(sboy ? 'Поиск не загрузился. Проверьте интернет и обновите страницу.' : 'Ищем…')); return; }
+      const { ws, hits } = nayti();
+      res.replaceChildren(...hits.map(({ a }) => {
+        const l = document.createElement('a'), t = document.createElement('span'); l.href = a[1]; t.textContent = a[0]; l.append(t);
+        if (a[3]) l.insertAdjacentHTML('beforeend', znak); return l;
+      }), ...(ws.length && !hits.length ? [soobshit('Такого ответа пока нет. Попробуйте другое слово.')] : []));
     };
     q.addEventListener('input', show);
     // поиск без ответа: отмечаем сам случай, слова запроса никуда не передаём
-    let zhdu; const pusto = () => { clearTimeout(zhdu); if (q.value.trim().length > 2 && !res.querySelector('a')) celRaz('poisk_bez_rezultata'); };
+    let zhdu; const pusto = () => { clearTimeout(zhdu); if (spisok && q.value.trim().length > 2 && !res.querySelector('a')) celRaz('poisk_bez_rezultata'); };
     q.addEventListener('input', () => { clearTimeout(zhdu); zhdu = setTimeout(pusto, 2000); });
     document.getElementById('find').addEventListener('submit', e => { e.preventDefault(); show(); pusto(); q.blur(); });
-  }
+  };
+  if (q) poisk(q);
+  // лупа в шапке: строка поиска открывается под шапкой. Без скрипта ссылка ведёт на главную, где поиск есть
+  const shapka = document.querySelector('header'), lupa = document.querySelector('.lup');
+  if (lupa) lupa.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    let d = document.getElementById('poisk-pole');
+    if (!d) { d = document.createElement('div'); d.id = 'poisk-pole'; d.hidden = true; d.append(document.getElementById('poisk').content); shapka.append(d); poisk(document.getElementById('q')); }
+    d.hidden = !d.hidden; lupa.setAttribute('aria-expanded', !d.hidden);
+    if (!d.hidden) { if (shapka.classList.contains('open')) menu.click(); document.getElementById('q').focus(); }
+  });
+  menu.addEventListener('click', () => { const d = document.getElementById('poisk-pole'); if (d && shapka.classList.contains('open')) { d.hidden = true; lupa.setAttribute('aria-expanded', false); } });
+  addEventListener('keydown', e => { const d = document.getElementById('poisk-pole'); if (e.key === 'Escape' && d && !d.hidden) { d.hidden = true; lupa.setAttribute('aria-expanded', false); lupa.focus(); } });
+  // шапка прячется, когда читают вниз, и возвращается, когда листают вверх. Пока вводят числа в калькулятор, не мешает
+  let byl = scrollY;
+  const zanyat = () => shapka.classList.contains('open') || shapka.contains(document.activeElement);
+  const skryt = da => document.documentElement.classList.toggle('bez-shapki', da);
+  addEventListener('scroll', () => {
+    const y = Math.max(0, scrollY), d = y - byl;
+    if (y < 80) skryt(false); else if (document.activeElement?.closest('.calc,.otz')) skryt(true); else if (d > 6) { if (!zanyat()) skryt(true); } else if (d < -6) skryt(false);
+    if (Math.abs(d) > 6 || y < 80) byl = y;
+  }, { passive: true });
   // цели Метрики: только после согласия (до него ym нет) и только когда действие удалось. Передаём адрес страницы и способ, больше ничего
   const cel = (imya, eshchyo) => { const m = document.getElementById('cookie')?.dataset; if (!m || !('celi' in m) || !window.ym) return false; window.ym(+m.id, 'reachGoal', imya, { stranica: location.pathname, ...eshchyo }); return true; };
   // то же, но не больше одного раза за просмотр страницы
