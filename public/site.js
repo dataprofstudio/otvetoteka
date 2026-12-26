@@ -27,11 +27,11 @@
   const cel = (imya, eshchyo) => { const m = document.getElementById('cookie')?.dataset; if (!m || !('celi' in m) || !window.ym) return false; window.ym(+m.id, 'reachGoal', imya, { stranica: location.pathname, ...eshchyo }); return true; };
   // то же, но не больше одного раза за просмотр страницы
   const bylo1 = new Set(), celRaz = (imya, eshchyo, klyuch = imya) => { if (!bylo1.has(klyuch) && cel(imya, eshchyo)) bylo1.add(klyuch); };
-  // дочитали: конец текста на экране, а страница была видимой не меньше 30 секунд
+  // дочитали: конец текста на экране, а страница была видимой не меньше 15 секунд
   const konec = document.querySelector('.body:not(.kb) .otz');
   if (konec) {
     let sek = 0, vidno = false; new IntersectionObserver(z => { vidno = z.at(-1).isIntersecting; }).observe(konec);
-    const chasy = setInterval(() => { if (document.hidden) return; sek++; if (sek >= 30 && vidno) { celRaz('dochitali_statyu'); if (bylo1.has('dochitali_statyu')) clearInterval(chasy); } }, 1000);
+    const chasy = setInterval(() => { if (document.hidden) return; sek++; if (sek >= 15 && vidno) { celRaz('dochitali_statyu'); if (bylo1.has('dochitali_statyu')) clearInterval(chasy); } }, 1000);
   }
   // ссылки «Похожих вопросов» под статьёй; auxclick это нажатие колёсиком
   for (const sob of ['click', 'auxclick']) document.addEventListener(sob, e => { const a = e.target.closest('.more .poh a'); if (a && e.button < 2) cel('pereshli_v_pohozhie', { kuda: a.pathname }); });
