@@ -104,12 +104,14 @@
     const b = e.target.closest('.pd'); if (!b) return;
     const box = b.closest('.calc');
     if (!box) return otpravit({ title: imya, url: adres }, `${imya}\n${adres}`);
-    const chisla = zapis(box), ssylka = `${adres}#${box.id}${godno(box, chisla) ? '=' + chisla : ''}`, big = box.querySelector('.big');
+    const chisla = zapis(box), ssylka = `${adres}${box.closest('.kb') ? '' : 'kalkulyator/'}#${box.id}${godno(box, chisla) ? '=' + chisla : ''}`, big = box.querySelector('.big');
     const slova = [...box.querySelectorAll('.ost span')].map(s => s.textContent.trim()).join(', ');
     const itog = big ? `${box.dataset.usl}. ${big.textContent}${/^\d/.test(big.textContent) ? '' : ','} ${box.dataset.pod}.${slova && ` ${slova}.`}` : imya;
+    // Ссылка ведёт на /kalkulyator/: там описание калькулятора для мессенджеров и переход к расчёту в статье.
     // Ссылка стоит в самом тексте и последней: отдельное поле url и подпись к файлу часть приложений выбрасывает.
     // Картинку поэтому не прикладываем
-    const tekst = `${box.querySelector('h3').textContent.trim()}: ${itog}\nПосчитать самому: ${ssylka}`;
+    const h3 = box.querySelector('h3').textContent.trim(), nazv = /^Калькулятор/.test(h3) ? h3 : `Калькулятор: ${h3[0].toLowerCase()}${h3.slice(1)}`;
+    const tekst = `${nazv}\n${itog}\nПосчитать самому: ${ssylka}`;
     otpravit({ text: tekst }, tekst);
   });
   for (const v of document.querySelectorAll('.video')) v.querySelector('button').addEventListener('click', () => {
