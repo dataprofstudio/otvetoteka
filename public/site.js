@@ -133,7 +133,7 @@
     // Ссылка ведёт на /kalkulyator/: там описание калькулятора для мессенджеров и переход к расчёту в статье.
     // Ссылка стоит в самом тексте и последней: отдельное поле url и подпись к файлу часть приложений выбрасывает.
     // Картинку поэтому не прикладываем
-    const h3 = box.querySelector('h3').textContent.trim(), nazv = /^Калькулятор/.test(h3) ? h3 : `Калькулятор: ${h3[0].toLowerCase()}${h3.slice(1)}`;
+    const h3 = box.querySelector('h2').textContent.trim(), nazv = /калькулятор|расч[её]т|:/i.test(h3) ? h3 : `Калькулятор: ${h3[0].toLowerCase()}${h3.slice(1)}`;
     const tekst = `${nazv}\n${itog}\nПосчитать самому: ${ssylka}`;
     otpravit({ text: tekst }, tekst, 'podelilis_kalkulyatorom');
   });
