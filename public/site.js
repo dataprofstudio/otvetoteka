@@ -61,7 +61,7 @@
       e.preventDefault();
       const b = forma.querySelector('[type=submit]'), tekst = pole.value.trim(); if (!tekst) { pole.focus(); return; }
       b.disabled = true; itog.textContent = '';
-      send({ tip: 'netochnost', tekst, sayt: forma.sayt.value }).then(() => { cel('otpravili_netochnost'); pole.value = ''; open(false); itog.textContent = 'Спасибо, сообщение получили.'; box.scrollIntoView({ block: 'center' }); })
+      send({ tip: 'netochnost', tekst, sayt: forma.sayt.value }).then(() => { cel('otpravili_netochnost'); pole.value = ''; open(false); itog.innerHTML = '<b>Спасибо, вы прекрасны! 💚</b><small>Сообщение получили</small>'; box.scrollIntoView({ block: 'center' }); })
         .catch(() => { itog.textContent = 'Не отправилось. Текст остался в поле, попробуйте ещё раз.'; }).finally(() => { b.disabled = false; });
     });
     }
