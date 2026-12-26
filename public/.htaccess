@@ -7,6 +7,11 @@ RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteCond %{REQUEST_URI} !^/\.well-known/
 RewriteRule ^ https://otvetoteka.com%{REQUEST_URI} [R=301,L]
+# Ранние статьи сняты до переписывания (Сергей, 26.12.2026). Переадресация временная: статьи вернутся по тем же адресам, тогда строку убрать
+RewriteRule ^avto/pochemu-ne-zavoditsya-mashina/?$ https://otvetoteka.com/avto/pochemu-mashina-ne-zavoditsya-na-goryachuyu/ [R=302,L]
+RewriteRule ^remont/kak-ukladyvat-laminat/?$ https://otvetoteka.com/remont/ [R=302,L]
+RewriteRule ^dom/pochemu-(luk-shchiplet-glaza|zimoy-betsya-tokom)/?$ https://otvetoteka.com/dom/ [R=302,L]
+RewriteRule ^(dengi|pochemu)(/.*)?$ https://otvetoteka.com/ [R=302,L]
 Options -Indexes
 AddDefaultCharset UTF-8
 <IfModule mod_headers.c>
