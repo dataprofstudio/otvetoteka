@@ -15,11 +15,26 @@
       const words = norm(q.value).split(/\s+/).filter(Boolean);
       const hits = words.length ? all.filter(a => words.every(w => norm(a[2]).includes(w))).slice(0, 5) : [];
       const none = document.createElement('p'); none.textContent = 'Такого ответа пока нет. Попробуйте другое слово.';
-      res.replaceChildren(...hits.map(a => { const l = document.createElement('a'); l.href = a[1]; l.textContent = a[0]; return l; }), ...(words.length && !hits.length ? [none] : []));
+      res.replaceChildren(...hits.map(a => { const l = document.createElement('a'); l.href = a[1]; l.textContent = a[0]; if (a[3]) l.prepend(document.querySelector('.zn')?.cloneNode(true) || ''); return l; }), ...(words.length && !hits.length ? [none] : []));
     };
     q.addEventListener('input', show);
-    document.getElementById('find').addEventListener('submit', e => { e.preventDefault(); show(); q.blur(); });
+    // поиск без ответа: отмечаем сам случай, слова запроса никуда не передаём
+    let zhdu; const pusto = () => { clearTimeout(zhdu); if (q.value.trim().length > 2 && !res.querySelector('a')) celRaz('poisk_bez_rezultata'); };
+    q.addEventListener('input', () => { clearTimeout(zhdu); zhdu = setTimeout(pusto, 2000); });
+    document.getElementById('find').addEventListener('submit', e => { e.preventDefault(); show(); pusto(); q.blur(); });
   }
+  // цели Метрики: только после согласия (до него ym нет) и только когда действие удалось. Передаём адрес страницы и способ, больше ничего
+  const cel = (imya, eshchyo) => { const m = document.getElementById('cookie')?.dataset; if (!m || !('celi' in m) || !window.ym) return false; window.ym(+m.id, 'reachGoal', imya, { stranica: location.pathname, ...eshchyo }); return true; };
+  // то же, но не больше одного раза за просмотр страницы
+  const bylo1 = new Set(), celRaz = (imya, eshchyo, klyuch = imya) => { if (!bylo1.has(klyuch) && cel(imya, eshchyo)) bylo1.add(klyuch); };
+  // дочитали: конец текста на экране, а страница была видимой не меньше 30 секунд
+  const konec = document.querySelector('.body:not(.kb) .otz');
+  if (konec) {
+    let sek = 0, vidno = false; new IntersectionObserver(z => { vidno = z.at(-1).isIntersecting; }).observe(konec);
+    const chasy = setInterval(() => { if (document.hidden) return; sek++; if (sek >= 30 && vidno) { celRaz('dochitali_statyu'); if (bylo1.has('dochitali_statyu')) clearInterval(chasy); } }, 1000);
+  }
+  // ссылки «Похожих вопросов» под статьёй; auxclick это нажатие колёсиком
+  for (const sob of ['click', 'auxclick']) document.addEventListener(sob, e => { const a = e.target.closest('.more .poh a'); if (a && e.button < 2) cel('pereshli_v_pohozhie', { kuda: a.pathname }); });
   // отзыв о статье: лайк и сообщение о неточности уходят в базу сайта через /otzyv.php
   const layk = document.getElementById('layk');
   if (layk) {
@@ -31,7 +46,7 @@
     layk.addEventListener('click', () => {
       if (bylo) return;
       bylo = true; done(); itog.textContent = '';
-      send({ tip: 'polezno' }).then(() => { try { localStorage.setItem(key, 1); } catch {} }).catch(() => {
+      send({ tip: 'polezno' }).then(() => { cel('postavili_layk'); try { localStorage.setItem(key, 1); } catch {} }).catch(() => {
         bylo = false; layk.classList.remove('on'); layk.setAttribute('aria-pressed', 'false'); layk.setAttribute('aria-label', 'Полезно'); layk.querySelector('span').textContent = ''; itog.textContent = 'Не получилось сохранить. Проверьте интернет и нажмите ещё раз.';
       });
     });
@@ -46,7 +61,7 @@
       e.preventDefault();
       const b = forma.querySelector('[type=submit]'), tekst = pole.value.trim(); if (!tekst) { pole.focus(); return; }
       b.disabled = true; itog.textContent = '';
-      send({ tip: 'netochnost', tekst, sayt: forma.sayt.value }).then(() => { pole.value = ''; open(false); itog.textContent = 'Спасибо, сообщение получили.'; box.scrollIntoView({ block: 'center' }); })
+      send({ tip: 'netochnost', tekst, sayt: forma.sayt.value }).then(() => { cel('otpravili_netochnost'); pole.value = ''; open(false); itog.textContent = 'Спасибо, сообщение получили.'; box.scrollIntoView({ block: 'center' }); })
         .catch(() => { itog.textContent = 'Не отправилось. Текст остался в поле, попробуйте ещё раз.'; }).finally(() => { b.disabled = false; });
     });
     }
@@ -58,9 +73,15 @@
     e.hidden = false; e.textContent = t; clearTimeout(skazat.t); skazat.t = setTimeout(() => { e.hidden = true; }, 3000);
   };
   const adres = location.origin + location.pathname, imya = document.querySelector('h1').textContent;
-  const kopiya = t => navigator.clipboard.writeText(t).then(() => skazat('Скопировано. Вставьте в сообщение.'), () => skazat('Не получилось скопировать. Возьмите адрес из строки браузера.'));
+  // возвращают способ, если поделиться получилось: 'menu' или 'kopiya'; иначе undefined
+  const kopiya = async t => { try { await navigator.clipboard.writeText(t); } catch { skazat('Не получилось скопировать. Возьмите адрес из строки браузера.'); return; } skazat('Скопировано. Вставьте в сообщение.'); return 'kopiya'; };
   // отмену человеком не считаем ошибкой; если отправка недоступна, копируем текст
-  const otpravit = (d, t) => navigator.share ? navigator.share(d).catch(e => { if (e.name !== 'AbortError') return kopiya(t); }) : kopiya(t);
+  const otpravit = async (d, t, imyaCeli) => {
+    let sposob;
+    if (navigator.share) try { await navigator.share(d); sposob = 'menu'; } catch (e) { if (e.name !== 'AbortError') sposob = await kopiya(t); }
+    else sposob = await kopiya(t);
+    if (sposob) cel(imyaCeli, { sposob });
+  };
   // Расчёт: числа из ссылки (#id=2.5_5_3) или последние введённые на этом устройстве.
   // Из ссылки берём только числа и номера строк списка, всё остальное отбрасываем целиком
   // короткий список из 2–3 значений показываем переключателем: <select data-knopki="М500|М400" data-imya="Марка цемента">
@@ -88,22 +109,24 @@
     p.forEach((e, i) => { if (e.tagName === 'SELECT') e.selectedIndex = +z[i]; else e.value = z[i].replaceAll('.', ','); });
     sam = true; p[0].dispatchEvent(new Event('input', { bubbles: true })); sam = false; return true;
   };
+  // Метрика видит адрес страницы целиком, поэтому перед ней убираем из него числа расчёта
+  const bezChisel = () => { if (location.hash.includes('=')) history.replaceState(null, '', location.pathname + location.search + location.hash.split('=')[0]); };
   const izSsylki = () => {
     const [id, t] = location.hash.slice(1).split('='), box = t && [...document.querySelectorAll('.calc')].find(b => b.id === id);
     if (!box || !vernut(box, t)) return null;
-    box.scrollIntoView(); return box;
+    box.scrollIntoView(); if (window.ym) bezChisel(); return box;
   };
   const otkryt = izSsylki();
   for (const box of document.querySelectorAll('.calc')) {
     const key = 'raschet-' + box.id;
     if (box !== otkryt) try { vernut(box, localStorage.getItem(key)); } catch {}
-    box.addEventListener('input', () => { if (!sam) try { localStorage.setItem(key, zapis(box)); } catch {} });
+    box.addEventListener('input', () => { if (sam) return; celRaz('schitali_kalkulyatorom', { kalkulyator: box.id }, 'k-' + box.id); try { localStorage.setItem(key, zapis(box)); } catch {} });
   }
   addEventListener('hashchange', izSsylki);
   document.addEventListener('click', e => {
     const b = e.target.closest('.pd'); if (!b) return;
     const box = b.closest('.calc');
-    if (!box) return otpravit({ title: imya, url: adres }, `${imya}\n${adres}`);
+    if (!box) return otpravit({ title: imya, url: adres }, `${imya}\n${adres}`, 'podelilis_stranicey');
     const chisla = zapis(box), ssylka = `${adres}${box.closest('.kb') ? '' : 'kalkulyator/'}#${box.id}${godno(box, chisla) ? '=' + chisla : ''}`, big = box.querySelector('.big');
     const slova = [...box.querySelectorAll('.ost span')].map(s => s.textContent.trim()).join(', ');
     const itog = big ? `${box.dataset.usl}. ${big.textContent}${/^\d/.test(big.textContent) ? '' : ','} ${box.dataset.pod}.${slova && ` ${slova}.`}` : imya;
@@ -112,7 +135,7 @@
     // Картинку поэтому не прикладываем
     const h3 = box.querySelector('h3').textContent.trim(), nazv = /^Калькулятор/.test(h3) ? h3 : `Калькулятор: ${h3[0].toLowerCase()}${h3.slice(1)}`;
     const tekst = `${nazv}\n${itog}\nПосчитать самому: ${ssylka}`;
-    otpravit({ text: tekst }, tekst);
+    otpravit({ text: tekst }, tekst, 'podelilis_kalkulyatorom');
   });
   for (const v of document.querySelectorAll('.video')) v.querySelector('button').addEventListener('click', () => {
     const f = document.createElement('iframe');
@@ -144,6 +167,7 @@
     const get = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
     const set = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} };
     const start = () => {
+      bezChisel();
       window.ym = window.ym || function () { (window.ym.a = window.ym.a || []).push(arguments); };
       window.ym.l = Date.now();
       const s = document.createElement('script');
