@@ -1,5 +1,9 @@
 ErrorDocument 404 /404.html
 RewriteEngine On
+# адрес папки без косой черты: сразу один переход на https
+RewriteCond %{HTTP_HOST} ^(www\.)?otvetoteka\.com$ [NC]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^(.*[^/])$ https://otvetoteka.com/$1/ [R=301,L]
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://otvetoteka.com%{REQUEST_URI} [R=301,L]
 RewriteCond %{HTTP_HOST} ^otvetoteka\.com$ [NC]
