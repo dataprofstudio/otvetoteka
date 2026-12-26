@@ -35,6 +35,8 @@ try {
     $q->execute([$tip]);
     if ($q->fetchColumn() >= ($tip === 'netochnost' ? 200 : 5000)) otvet(429);
     $db->prepare('INSERT INTO otzyvy (tip, stranica, tekst) VALUES (?, ?, ?)')->execute([$tip, $stranica, $tekst]);
+    // копия в ящик сайта для ежедневной сводки (Сергей, 26.12.2026); тему не менять, по ней сводка отличает форму от писем
+    if ($tip === 'netochnost') @mail('info@otvetoteka.com', '=?UTF-8?B?' . base64_encode('Неточность: ' . $stranica) . '?=', chunk_split(base64_encode($tekst)), "From: info@otvetoteka.com\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64");
 } catch (Exception $e) {
     error_log('otzyv: ' . $e->getMessage());
     otvet(500);
