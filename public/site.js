@@ -51,7 +51,7 @@
     });
     }
   }
-  // «Поделиться»: статья уходит ссылкой, расчёт калькулятора картинкой, нарисованной прямо в браузере
+  // «Поделиться»: статья уходит ссылкой, расчёт калькулятора текстом с результатом и ссылкой на него
   const skazat = t => {
     let e = document.getElementById('skazat');
     if (!e) { e = document.createElement('div'); e.id = 'skazat'; e.setAttribute('role', 'status'); document.body.append(e); }
@@ -61,31 +61,6 @@
   const kopiya = t => navigator.clipboard.writeText(t).then(() => skazat('Скопировано. Вставьте в сообщение.'), () => skazat('Не получилось скопировать. Возьмите адрес из строки браузера.'));
   // отмену человеком не считаем ошибкой; если отправка недоступна, копируем текст
   const otpravit = (d, t) => navigator.share ? navigator.share(d).catch(e => { if (e.name !== 'AbortError') return kopiya(t); }) : kopiya(t);
-  let shrift; // на картинках Roboto; если не загрузился, подойдёт Arial
-  const roboto = () => shrift ||= Promise.all([['cyrillic', 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'], ['latin', 'U+0000-00FF,U+2000-206F,U+20BD,U+2212']].map(([n, r]) => new FontFace('Roboto otv', `url(/fonts/roboto-${n}-wght-normal.woff2)`, { weight: '100 900', unicodeRange: r }).load().then(f => document.fonts.add(f)))).catch(() => {});
-  const kartinka = async box => {
-    await Promise.race([roboto(), new Promise(r => setTimeout(r, 1500))]);
-    const W = 1080, P = 64, c = document.createElement('canvas'), x = c.getContext('2d'), css = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();
-    const txt = q => (box.querySelector(q)?.textContent || '').trim(), ost = [...box.querySelectorAll('.ost span')].map(e => [e.firstChild.textContent.trim(), e.querySelector('b').textContent]);
-    const H = ost.length ? 850 : 690; c.width = W; c.height = H;
-    const pishi = (t, px, py, size, ves, color, max) => { do { x.font = `${ves} ${size}px "Roboto otv", Arial, sans-serif`; } while (x.measureText(t).width > max && (size -= 2) > 20); x.fillStyle = color; x.fillText(t, px, py); };
-    x.fillStyle = css('malahit'); x.fillRect(0, 0, W, H);
-    pishi(txt('h3'), P, 120, 68, 700, '#fff', W - 2 * P);
-    pishi(box.dataset.usl || '', P, 184, 42, 400, '#fff', W - 2 * P);
-    x.fillStyle = css('arktika'); x.beginPath(); x.roundRect ? x.roundRect(P, 232, W - 2 * P, 278, 32) : x.rect(P, 232, W - 2 * P, 278); x.fill();
-    pishi(txt('.big'), P + 44, 386, 136, 800, css('chernila'), W - 2 * P - 88);
-    pishi(box.dataset.pod || txt('.itog span'), P + 44, 460, 44, 400, css('chernila'), W - 2 * P - 88);
-    const sh = (W - 2 * P) / (ost.length || 1);
-    ost.forEach(([n, v], i) => { pishi(n, P + sh * i, 592, 40, 400, '#fff', sh - 20); pishi(v, P + sh * i, 650, 50, 700, '#fff', sh - 20); });
-    // логотип берём из шапки страницы
-    for (const p of document.querySelectorAll('header .logo path')) {
-      const [tx, ty, k = 1] = p.getAttribute('transform').match(/-?[\d.]+/g).map(Number), m = 440 / 911.78;
-      x.save(); x.translate(P, H - 100); x.scale(m, m); x.translate(tx, ty); x.scale(k, k); x.fillStyle = p.classList.contains('l0') ? '#fff' : '#83aeb0'; x.fill(new Path2D(p.getAttribute('d')), 'evenodd'); x.restore();
-    }
-    x.textAlign = 'right'; pishi(location.host || 'otvetoteka.com', W - P, H - 60, 42, 400, '#fff', 480);
-    return new Promise(r => c.toBlob(r, 'image/png'));
-  };
-  document.querySelectorAll('.calc').forEach(b => b.addEventListener('pointerdown', roboto, { once: true }));
   // Расчёт: числа из ссылки (#id=2.5_5_3) или последние введённые на этом устройстве.
   // Из ссылки берём только числа и номера строк списка, всё остальное отбрасываем целиком
   // короткий список из 2–3 значений показываем переключателем: <select data-knopki="М500|М400" data-imya="Марка цемента">
@@ -102,11 +77,15 @@
   });
   let sam = false; // true, пока числа подставляем мы, а не читатель: такое не запоминаем
   const polya = box => [...box.querySelectorAll('input[id],select[id]')];
-  const zapis = box => polya(box).map(e => e.tagName === 'SELECT' ? e.selectedIndex : e.value.trim().replace(',', '.')).join('_');
-  const vernut = (box, t) => {
+  const zapis = box => polya(box).map(e => e.tagName === 'SELECT' ? e.selectedIndex : e.value.replace(/\s/g, '').replaceAll(',', '.')).join('_');
+  const godno = (box, t) => {
     const p = polya(box), z = String(t || '').split('_');
-    if (z.length !== p.length || !p.every((e, i) => e.tagName === 'SELECT' ? /^\d{1,2}$/.test(z[i]) && +z[i] < e.options.length : (e.type === 'date' ? /^\d{4}-\d\d-\d\d$/ : /^\d{1,5}(\.\d{1,3})?$/).test(z[i]))) return false;
-    p.forEach((e, i) => { if (e.tagName === 'SELECT') e.selectedIndex = +z[i]; else e.value = z[i].replace('.', ','); });
+    return z.length === p.length && p.every((e, i) => e.tagName === 'SELECT' ? /^\d{1,2}$/.test(z[i]) && +z[i] < e.options.length : (e.type === 'date' ? /^\d{4}-\d\d-\d\d$/ : /^\d{1,5}(\.\d{1,3})*$/).test(z[i]));
+  };
+  const vernut = (box, t) => {
+    if (!godno(box, t)) return false;
+    const p = polya(box), z = t.split('_');
+    p.forEach((e, i) => { if (e.tagName === 'SELECT') e.selectedIndex = +z[i]; else e.value = z[i].replaceAll('.', ','); });
     sam = true; p[0].dispatchEvent(new Event('input', { bubbles: true })); sam = false; return true;
   };
   const izSsylki = () => {
@@ -121,21 +100,17 @@
     box.addEventListener('input', () => { if (!sam) try { localStorage.setItem(key, zapis(box)); } catch {} });
   }
   addEventListener('hashchange', izSsylki);
-  document.addEventListener('click', async e => {
+  document.addEventListener('click', e => {
     const b = e.target.closest('.pd'); if (!b) return;
     const box = b.closest('.calc');
     if (!box) return otpravit({ title: imya, url: adres }, `${imya}\n${adres}`);
-    const ssylka = `${adres}#${box.id}=${zapis(box)}`, slova = [...box.querySelectorAll('.ost span')].map(s => s.textContent.trim()).join(', ');
-    const tekst = `${box.querySelector('h3').textContent.trim()}: ${box.dataset.usl}. ${box.querySelector('.big').textContent} ${box.dataset.pod}. ${slova}.\nОткрыть этот расчёт: ${ssylka}`;
-    b.disabled = true;
-    try {
-      const f = new File([await kartinka(box)], 'raschet-otvetoteka.png', { type: 'image/png' });
-      // iPhone при переданном тексте теряет картинку: ему отдаём только её, а ссылку на расчёт кладём в буфер
-      const iphone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      if (iphone) await navigator.clipboard?.writeText(ssylka).then(() => skazat('Ссылка на расчёт скопирована. Вставьте её рядом с картинкой.'), () => {});
-      if (navigator.canShare?.({ files: [f] })) await otpravit(iphone ? { files: [f] } : { files: [f], text: tekst }, tekst);
-      else await kopiya(tekst);
-    } catch { await kopiya(tekst); } finally { b.disabled = false; }
+    const chisla = zapis(box), ssylka = `${adres}#${box.id}${godno(box, chisla) ? '=' + chisla : ''}`, big = box.querySelector('.big');
+    const slova = [...box.querySelectorAll('.ost span')].map(s => s.textContent.trim()).join(', ');
+    const itog = big ? `${box.dataset.usl}. ${big.textContent}${/^\d/.test(big.textContent) ? '' : ','} ${box.dataset.pod}.${slova && ` ${slova}.`}` : imya;
+    // Ссылка стоит в самом тексте и последней: отдельное поле url и подпись к файлу часть приложений выбрасывает.
+    // Картинку поэтому не прикладываем
+    const tekst = `${box.querySelector('h3').textContent.trim()}: ${itog}\nПосчитать самому: ${ssylka}`;
+    otpravit({ text: tekst }, tekst);
   });
   for (const v of document.querySelectorAll('.video')) v.querySelector('button').addEventListener('click', () => {
     const f = document.createElement('iframe');
