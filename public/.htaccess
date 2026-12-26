@@ -15,6 +15,10 @@ RewriteRule ^(dengi|pochemu)(/.*)?$ https://otvetoteka.com/ [R=302,L]
 Options -Indexes
 AddDefaultCharset UTF-8
 <IfModule mod_headers.c>
+# страницу браузер каждый раз сверяет с сайтом, иначе после обновления показывает старую из кеша
+<FilesMatch "\.html$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
 SetEnvIfNoCase Host "beget\.tech$" temp_host
 Header set X-Robots-Tag "noindex" env=temp_host
 </IfModule>
