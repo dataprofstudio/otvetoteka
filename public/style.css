@@ -275,4 +275,6 @@ article h2,.src,.calc{scroll-margin-top:72px}@media(prefers-reduced-motion:reduc
 header:focus-within{transform:none}
 /* стрелка того же цвета, что значок: цвет раздела */.more .poh a::after{border-color:var(--yarko,var(--malahit))}
 @media(min-width:821px){.r-kalk .poh{border-bottom:0}.r-kalk .poh a{border-top:0;border-bottom:1px solid color-mix(in srgb,#46606b 22%,transparent)}}
+/* «Коротко», вариант 2 (Сергей, 27.12.2026): мысль 18 px жирным, ниже пункты */.top .short{border-left:0;border-radius:16px;padding:16px 18px 18px;font-weight:400}.top .short b{margin-bottom:4px;font-size:15px;color:#45666d}.top .short p{margin:0;font-size:18px;font-weight:700;line-height:1.3;text-wrap:pretty}.top .short ul{margin:2px 0 0;padding:0;list-style:none}.top .short li{position:relative;margin:0;padding:8px 0 0 18px;line-height:1.45}.top .short li::before{content:"";position:absolute;left:2px;top:17px;width:7px;height:7px;border-radius:50%;background:var(--malahit)}
+@media(min-width:821px){.top .short{padding:20px 24px 22px}.top .short p{font-size:20px}}
 .r-remont{--yarko:#8a5a2b;--bledno:#f8f0e3}.r-dacha{--yarko:#3d7a49;--bledno:#eaf4e6}.r-dom{--yarko:#2f749c;--bledno:#e6f1f8}.r-tehnika{--yarko:#64389c;--bledno:#f1ebf8}.r-avto{--yarko:#46606b;--bledno:#e9eff1}
