@@ -1,5 +1,8 @@
 ErrorDocument 404 /404.html
 RewriteEngine On
+# у страницы один адрес: /index.html ведёт на папку
+RewriteCond %{THE_REQUEST} \s/+([^\s?]*/)?index\.html[\s?]
+RewriteRule ^(.*/)?index\.html$ https://otvetoteka.com/$1 [R=301,L]
 # адрес папки без косой черты: сразу один переход на https
 RewriteCond %{HTTP_HOST} ^(www\.)?otvetoteka\.com$ [NC]
 RewriteCond %{REQUEST_FILENAME} -d
