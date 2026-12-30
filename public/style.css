@@ -281,4 +281,6 @@ header:focus-within{transform:none}
 .razd h2{font-size:var(--h2);line-height:1.2;font-weight:800;margin:24px 0 10px}
 p.zg{text-wrap:balance}.toc p.zg,.otz p.zg,.src p.zg{font-weight:700;color:inherit}.src p.zg{margin-top:0;line-height:1.12}.more p.zg{margin-top:0}.toc p.zg{margin:0;line-height:1.25}
 @media(min-width:821px){.toc p.zg{padding:16px 0 12px;font-size:18px}}
+
+article aside+p,article aside+ul,article aside+ol{margin-top:18px}
 .r-remont{--yarko:#8a5a2b;--bledno:#f8f0e3}.r-dacha{--yarko:#3d7a49;--bledno:#eaf4e6}.r-dom{--yarko:#2f749c;--bledno:#e6f1f8}.r-tehnika{--yarko:#64389c;--bledno:#f1ebf8}.r-avto{--yarko:#46606b;--bledno:#e9eff1}
